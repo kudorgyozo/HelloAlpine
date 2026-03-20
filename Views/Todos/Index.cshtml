@@ -1,0 +1,79 @@
+﻿@{
+    ViewData["Title"] = "Todos";
+}
+
+<script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<div x-data="todoApp" x-init="load()" class="container">
+    <h1>Todos</h1>
+
+    <input x-model="newTitle" @@keydown.enter="add" placeholder="New todo" />
+    @Html.AntiForgeryToken()
+
+    <button @@click="add">Add</button>
+
+    <ul>
+        <template x-for="todo in todos" :key="todo.id">
+            <li>
+                <span x-text="todo.title"></span>
+                <button @@click="remove(todo.id)">✖</button>
+            </li>
+        </template>
+    </ul>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('alpine:init', () => {
+            const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+
+            Alpine.data('todoApp', () => ({
+                todos: [],
+                newTitle: '',
+
+                async load() {
+                    const res = await fetch('/Todos/List');
+                    this.todos = await res.json();
+                },
+
+                async add() {
+                    if (!this.newTitle.trim()) return;
+
+                    const res = await fetch('/Todos/Add', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': token
+                        },
+                        body: JSON.stringify({title: this.newTitle})
+                    });
+
+                    if (!res.ok) {
+                        console.error(await res.json());
+                        return;
+                    }
+
+                    const todo = await res.json();
+                    this.todos.push(todo);
+                    this.newTitle = '';
+                },
+
+                async remove(id) {
+                    await fetch('/Todos/Delete', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json' ,
+                            'RequestVerificationToken': token
+                        },
+                        body: JSON.stringify(id)
+                    });
+
+                    this.todos = this.todos.filter(t => t.id !== id);
+                }
+            }));
+
+        });
+
+    </script>
+
+}
+
