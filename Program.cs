@@ -8,6 +8,10 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddAntiforgery(x =>
+{
+    x.FormFieldName = "__AntiForgeryToken";
+});
 
 var app = builder.Build();
 
